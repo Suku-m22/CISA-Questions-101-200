@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CISA Practice Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .quiz-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 2rem;
+        }
+        .option-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .option-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .correct {
+            background-color: #10B981 !important; /* Tailwind green-500 */
+            color: white !important;
+            border-color: #059669 !important; /* Tailwind green-600 */
+        }
+        .incorrect {
+            background-color: #EF4444 !important; /* Tailwind red-500 */
+            color: white !important;
+            border-color: #DC2626 !important; /* Tailwind red-600 */
+        }
+        .explanation {
+            border-left: 4px solid #F59E0B; /* Tailwind amber-500 */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="quiz-app" class="quiz-container bg-white rounded-2xl shadow-lg">
+        <h1 class="text-3xl md:text-4xl font-bold text-center mb-2 text-gray-900">CISA Practice Quiz</h1>
+        <p class="text-center text-gray-500 mb-8">Test your knowledge with questions from the provided CISA dumps.</p>
+
+        <div id="quiz-content">
+            <!-- Quiz Question and Options will be injected here -->
+        </div>
+
+        <div id="feedback-section" class="mt-6">
+            <!-- Feedback and Explanation will be shown here -->
+        </div>
+
+        <div id="navigation-section" class="mt-8 flex justify-between items-center">
+            <div id="progress-indicator" class="text-sm text-gray-500"></div>
+            <button id="next-btn" class="bg-indigo-600 text-white font-semibold py-2 px-6 rounded-lg shadow-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-opacity-75 transition duration-300 ease-in-out hidden">Next Question</button>
+        </div>
+        
+        <div id="results-screen" class="text-center hidden">
+             <h2 class="text-2xl font-bold mb-4">Quiz Complete!</h2>
+             <p class="text-lg mb-2">Your Final Score:</p>
+             <p id="final-score" class="text-5xl font-bold text-indigo-600 mb-6"></p>
+             <button id="restart-btn" class="bg-indigo-600 text-white font-semibold py-2 px-6 rounded-lg shadow-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-opacity-75 transition duration-300 ease-in-out">Restart Quiz</button>
+        </div>
+    </div>
+
+    <script>
+        const quizData = [
+            // Questions from 100-200 CISA dumps.pdf
+            { question: "What type of BCP test uses actual resources to simulate a system crash and validate the plan's effectiveness?", options: ["Paper", "Preparedness", "Walk-through", "Parallel"], correct: "Preparedness", explanation: "The preparedness test utilizes actual resources to simulate a system crash and validate the effectiveness of the business continuity plan (BCP)." },
+            { question: "Which of the following typically focuses on making alternative processes and resources available for transaction processing?", options: ["Cold-site facilities", "Disaster recovery for networks", "Diverse processing", "Disaster recovery for systems"], correct: "Disaster recovery for systems", explanation: "Disaster recovery for systems specifically aims to make alternative processes and resources available to ensure transaction processing continuity." },
+            { question: "Which type of major BCP test only requires representatives from each operational area to meet to review the plan?", options: ["Parallel", "Preparedness", "Walk-through", "Paper"], correct: "Walk-through", explanation: "A walk-through test requires representatives from each operational area to convene and review the BCP, ensuring all areas are aware of their roles." },
+            { question: "What influences decisions regarding the criticality of assets?", options: ["The business criticality of the data to be protected", "Internal corporate politics", "The business criticality of the data to be protected, and the scope of the impact upon the organization as a whole", "The business impact analysis"], correct: "The business criticality of the data to be protected, and the scope of the impact upon the organization as a whole", explanation: "The criticality of assets is influenced by both the importance of the data and the broader organizational impact of its loss." },
+            { question: "Of the three major types of off-site processing facilities, what type is characterized by at least providing for electricity and HVAC?", options: ["Cold site", "Alternate site", "Hot site", "Warm site"], correct: "Cold site", explanation: "A cold site provides essential facilities, such as electricity and HVAC, but lacks the equipment and immediate processing capabilities found in warmer or hot sites." },
+            { question: "True or False: A disaster recovery plan (DRP) aims to mitigate the risk and impact of major business interruptions, balancing pre-incident operational costs with recovery costs.", options: ["True", "False"], correct: "True", explanation: "The statement is true; DRP aims to reduce recovery time and costs, with pre-incident costs justified by reduced business impact." },
+            { question: "Of the three major types of off-site processing facilities, what type is often an acceptable solution for preparing for the recovery of noncritical systems and data?", options: ["Cold site", "Hot site", "Alternate site", "Warm site"], correct: "Cold site", explanation: "A cold site is a suitable option for noncritical systems as it provides basic infrastructure without the immediate need for high availability." },
+            { question: "Any changes in systems assets, such as replacement of hardware, should be immediately recorded within the assets inventory of which of the following? Choose the BEST answer.", options: ["IT strategic plan", "Business continuity plan", "Business impact analysis", "Incident response plan"], correct: "Business continuity plan", explanation: "Changes in system assets should be documented within the business continuity plan to maintain an accurate inventory for recovery efforts." },
+            { question: "Although BCP and DRP are often implemented and tested by middle management and end users, the ultimate responsibility and accountability for the plans remain with executive management, such as the", options: ["Security administrator", "Systems auditor", "Board of directors", "Financial auditor"], correct: "Board of directors", explanation: "Executive management, including the board of directors, holds the ultimate responsibility for BCP and DRP plans." },
+            { question: "True or False: Obtaining user approval of program changes is very effective for controlling application changes and maintenance.", options: ["True", "False"], correct: "True", explanation: "User approval of program changes is an effective measure for maintaining control over application modifications." },
+            { question: "Library control software restricts source code to:", options: ["Read-only access", "Write-only access", "Full access", "Read-write access"], correct: "Read-only access", explanation: "Library control software typically restricts source code to read-only access to prevent unauthorized modifications." },
+            { question: "When is regression testing used to determine whether new application changes have introduced any errors in the remaining unchanged code?", options: ["In program development and change management", "In program feasibility studies", "In program development", "In change management"], correct: "In program development and change management", explanation: "Regression testing is performed in both program development and change management to ensure that new changes do not negatively affect existing functionality." },
+            { question: "What is often the most difficult part of initial efforts in application development? Choose the BEST answer.", options: ["Configuring software", "Planning security", "Determining time and resource requirements", "Configuring hardware"], correct: "Determining time and resource requirements", explanation: "Determining time and resource requirements is often the most challenging aspect during the initial stages of application development." },
+            { question: "What is a primary high-level goal for an auditor who is reviewing a system development project?", options: ["To ensure that programming and processing environments are segregated", "To ensure that proper approval for the project has been obtained", "To ensure that business objectives are achieved", "To ensure that projects are monitored and administrated effectively"], correct: "To ensure that business objectives are achieved", explanation: "Ensuring that business objectives are met is a fundamental goal for auditors reviewing system development projects." },
+            { question: "Whenever an application is modified, what should be tested to determine the full impact of the change? Choose the BEST answer.", options: ["Interface systems with other applications or systems", "The entire program, including any interface systems with other applications or systems", "All programs, including interface systems with other applications or systems", "Mission-critical functions and any interface systems with other applications or systems"], correct: "The entire program, including any interface systems with other applications or systems", explanation: "The entire program, including interfaces, must be tested to fully understand the impact of any changes." },
+            { question: "The quality of the metadata produced from a data warehouse is in the warehouse's design. Choose the BEST answer.", options: ["Often hard to determine because the data is derived from a heterogeneous data environment", "The most important consideration", "Independent of the quality of the warehoused databases", "Of secondary importance to data warehouse content"], correct: "The most important consideration", explanation: "The quality of metadata is critical in data warehouse design as it directly influences data usability and integrity." },
+            { question: "True or False: Function Point Analysis (FPA) provides an estimate of the size of an information system based only on the number and complexity of a system's inputs and outputs.", options: ["True", "False"], correct: "False", explanation: "FPA estimates size based on inputs, outputs, and files, not just inputs and outputs." },
+            { question: "Who assumes ownership of a systems-development project and the resulting system?", options: ["User management", "Project steering committee", "IT management", "Systems developers"], correct: "User management", explanation: "User management is responsible for the ownership of a systems development project and the resulting system." },
+            { question: "If an IS auditor observes that individual modules of a system perform correctly in development project tests, the auditor should inform management of the positive results and recommend further:", options: ["Documentation development", "Comprehensive integration testing", "Full unit testing", "Full regression testing"], correct: "Comprehensive integration testing", explanation: "The auditor should recommend comprehensive integration testing to ensure that all modules work correctly together." },
+            { question: "True or False: When participating in a systems-development project, an IS auditor should focus on system controls rather than ensuring that adequate and complete documentation exists for all projects.", options: ["True", "False"], correct: "False", explanation: "An IS auditor should ensure that adequate and complete documentation exists alongside a focus on system controls during a systems-development project." },
+            { question: "What is a reliable technique for estimating the scope and cost of a software-development project?", options: ["Function point analysis (FPA)", "Feature point analysis (FPA)", "GANTT", "PERT"], correct: "Function point analysis (FPA)", explanation: "A function point analysis (FPA) is a reliable technique for estimating the scope and cost of a software-development project." },
+            { question: "Which of the following is a program evaluation review technique that considers different scenarios for planning and control projects?", options: ["Function Point Analysis (FPA)", "GANTT", "Rapid Application Development (RAD)", "PERT"], correct: "PERT", explanation: "PERT is a program-evaluation review technique that considers different scenarios for planning and control projects." },
+            { question: "If an IS auditor observes that an IS department fails to use formal documented methodologies, policies, and standards, what should the auditor do? Choose the BEST answer.", options: ["Lack of IT documentation is not usually material to the controls tested in an IT audit.", "The auditor should at least document the informal standards and policies. Furthermore, the IS auditor should create formal documented policies to be implemented.", "The auditor should at least document the informal standards and policies, and test for compliance. Furthermore, the IS auditor should recommend to management that formal documented policies be developed and implemented.", "The auditor should at least document the informal standards and policies, and test for compliance. Furthermore, the IS auditor should create formal documented policies to be implemented."], correct: "The auditor should at least document the informal standards and policies, and test for compliance. Furthermore, the IS auditor should recommend to management that formal documented policies be developed and implemented.", explanation: "If an IS auditor observes that an IS department fails to use formal documented methodologies, the auditor should document informal standards, test compliance, and recommend formal policies be developed and implemented." },
+            { question: "What often results in project scope creep when functional requirements are not defined as well as they could be?", options: ["Inadequate software baselining", "Insufficient strategic planning", "Inaccurate resource allocation", "Project delays"], correct: "Inadequate software baselining", explanation: "Inadequate software baselining often results in project scope creep because functional requirements are not defined as well as they could be." },
+            { question: "Fourth-Generation Languages (4GLs) are most appropriate for designing the application's graphical user interface (GUI). They are inappropriate for designing any intensive data-calculation procedures. True or false?", options: ["True", "False"], correct: "True", explanation: "Fourth-generation languages (4GLs) are most appropriate for designing the application's graphical user interface (GUI) and are inappropriate for intensive data-calculation procedures." },
+            { question: "Run-to-run totals can verify data through which stage(s) of application processing?", options: ["Initial", "Various", "Final", "Output"], correct: "Various", explanation: "Run-to-run totals can verify data through various stages of application processing." },
+            { question: "(fill in the blank) is/are ultimately accountable for the functionality, reliability, and security within IT governance. Choose the BEST answer.", options: ["Data custodians", "The board of directors and executive officers", "IT security administration", "Business unit managers"], correct: "The board of directors and executive officers", explanation: "The board of directors and executive officers are ultimately accountable for the functionality, reliability, and security within IT governance." },
+            { question: "What can be used to help identify and investigate unauthorized transactions? Choose the BEST answer.", options: ["Postmortem review", "Reasonableness checks", "Data-mining techniques", "Expert systems"], correct: "Data-mining techniques", explanation: "Data-mining techniques can be used to help identify and investigate unauthorized transactions." },
+            { question: "Network environments often add to the complexity of program-to-program communication, making the implementation and maintenance of application systems more difficult. True or false?", options: ["True", "False"], correct: "True", explanation: "Network environments often add to the complexity of program-to-program communication, making application systems implementation and maintenance more difficult." },
+            { question: "risk analysis is not always possible because the IS auditor is attempting to calculate risk using nonquantifiable threats and potential losses. In this event, a risk assessment is more appropriate. Fill in the blanks.", options: ["Quantitative; qualitative", "Qualitative; quantitative", "Residual; subjective", "Quantitative; subjective"], correct: "Quantitative; qualitative", explanation: "Quantitative risk analysis is not always possible because the IS auditor is attempting to calculate risk using nonquantifiable threats and potential losses. In this event, a qualitative risk assessment is more appropriate." },
+            { question: "What must an IS auditor understand before performing an application audit? Choose the BEST answer.", options: ["The potential business impact of application risks.", "Application risks must first be identified.", "Relative business processes.", "Relevant application risks."], correct: "Relative business processes.", explanation: "An IS auditor must first understand relative business processes before performing an application audit." },
+            { question: "What is the first step in a business process re-engineering project?", options: ["Identifying current business processes", "Forming a BPR steering committee", "Defining the scope of areas to be reviewed", "Reviewing the organizational strategic plan"], correct: "Defining the scope of areas to be reviewed", explanation: "Defining the scope of areas to be reviewed is the first step in a business process re-engineering project." },
+            { question: "When storing data archives off-site, what must be done with the data to ensure data completeness?", options: ["The data must be normalized.", "The data must be validated.", "The data must be parallel-tested.", "The data must be synchronized."], correct: "The data must be synchronized.", explanation: "When storing data archives off-site, data must be synchronized to ensure data completeness." },
+            { question: "Which of the following can help detect transmission errors by appending specially calculated bits onto the end of each segment of data?", options: ["Redundancy check", "Completeness check", "Accuracy check", "Parity check"], correct: "Redundancy check", explanation: "A redundancy check can help detect transmission errors by appending specially calculated bits onto the end of each segment of data." },
+            { question: "What is an edit check to determine whether a field contains valid data?", options: ["Completeness check", "Accuracy check", "Redundancy check", "Reasonableness check"], correct: "Completeness check", explanation: "A completeness check is an edit check to determine whether a field contains valid data." },
+            { question: "A transaction journal provides the information necessary for detecting unauthorized (fill in the blank) from a terminal.", options: ["Deletion", "Input", "Access", "Duplication"], correct: "Input", explanation: "A transaction journal provides the information necessary for detecting unauthorized input from a terminal." },
+            { question: "An intentional or unintentional disclosure of a password is likely to be evident within control logs. True or false?", options: ["True", "False"], correct: "False", explanation: "An intentional or unintentional disclosure of a password is not likely to be evident within control logs." },
+            { question: "When are benchmarking partners identified within the benchmarking process?", options: ["In the design stage", "In the testing stage", "In the research stage", "In the development stage"], correct: "In the research stage", explanation: "Benchmarking partners are identified in the research stage of the benchmarking process." },
+            { question: "A check digit is an effective edit check to:", options: ["Detect data-transcription errors", "Detect data-transposition and transcription errors", "Detect data-transposition, transcription, and substitution errors", "Detect data-transposition errors"], correct: "Detect data-transposition and transcription errors", explanation: "A check digit is an effective edit check to detect data-transposition and transcription errors." },
+            { question: "Parity bits are a control used to validate:", options: ["Data authentication", "Data completeness", "Data source", "Data accuracy"], correct: "Data completeness", explanation: "Parity bits are a control used to validate data completeness." },
+            { question: "The traditional role of an IS auditor in a control self-assessment (CSA) should be that of a(n):", options: ["Implementor", "Facilitator", "Developer", "Sponsor"], correct: "Facilitator", explanation: "The traditional role of an IS auditor in a control self-assessment (CSA) is to act as a facilitator, helping the process but not directly implementing or developing it." },
+            { question: "Which of the following would prevent accountability for an action performed, thus allowing nonrepudiation?", options: ["Proper authentication", "Proper identification and authentication", "Proper identification", "Proper identification, authentication, and authorization"], correct: "Proper identification and authentication", explanation: "For accountability to be ensured and nonrepudiation prevented, proper identification and authentication must be performed during access control." },
+            { question: "Which of the following is the MOST critical step in planning an audit?", options: ["Implementing a prescribed auditing framework such as COBIT", "Identifying current controls", "Identifying high-risk audit targets", "Testing controls"], correct: "Identifying high-risk audit targets", explanation: "Identifying high-risk audit targets is the most critical step in audit planning, as it allows for focusing resources on the areas most likely to have significant issues." },
+            { question: "To properly evaluate the collective effect of preventative, detective, or corrective controls within a process, an IS auditor should be aware of which of the following? Choose the BEST answer.", options: ["The business objectives of the organization", "The effect of segregation of duties on internal controls", "The point at which controls are exercised as data flows through the system", "Organizational control policies"], correct: "The point at which controls are exercised as data flows through the system", explanation: "To evaluate the collective effect of controls, an IS auditor should focus on the point where controls are exercised within the system's data flow." },
+            { question: "What is the recommended initial step for an IS auditor to implement continuous-monitoring systems?", options: ["Document existing internal controls", "Perform compliance testing on internal controls", "Establish a controls-monitoring steering committee", "Identify high-risk areas within the organization"], correct: "Identify high-risk areas within the organization", explanation: "The first step for implementing continuous-monitoring systems is identifying the organization's high-risk areas." },
+            { question: "What type of risk is associated with authorized program exits (trap doors)? Choose the BEST answer.", options: ["Business risk", "Audit risk", "Detective risk", "Inherent risk"], correct: "Inherent risk", explanation: "Inherent risk is associated with trap doors, which are programmed exits that can potentially be exploited, even if authorized." },
+            { question: "Which of the following is best suited for searching for address field duplications?", options: ["Text search forensic utility software", "Generalized audit software", "Productivity audit software", "Manual review"], correct: "Generalized audit software", explanation: "Generalized audit software is ideal for searching for address field duplications and other data inconsistencies." },
+            { question: "Which of the following is of greatest concern to the IS auditor?", options: ["Failure to report a successful attack on the network", "Failure to prevent a successful attack on the network", "Failure to recover from a successful attack on the network", "Failure to detect a successful attack on the network"], correct: "Failure to report a successful attack on the network", explanation: "Not reporting a successful attack on the network is the most concerning, as it prevents timely action from being taken." },
+            { question: "An integrated test facility is not considered a useful audit tool because it cannot compare processing output with independently calculated data. True or false?", options: ["True", "False"], correct: "False", explanation: "This statement is false. An integrated test facility is useful because it can compare the processing output with independently calculated data." },
+            { question: "An advantage of a continuous audit approach is that it can improve system security when used in time-sharing environments that process a large number of transactions. True or false?", options: ["True", "False"], correct: "True", explanation: "A continuous audit approach improves system security in environments that process large numbers of transactions by providing real-time monitoring and detection." },
+            { question: "If an IS auditor finds evidence of risk involved in not implementing proper segregation of duties, such as having the security administrator perform an operations function, what is the auditor's primary responsibility?", options: ["To advise senior management.", "To reassign job functions to eliminate potential fraud.", "To implement compensator controls.", "Segregation of duties is an administrative control not considered by an IS auditor."], correct: "To advise senior management.", explanation: "The IS auditor's primary responsibility is to advise senior management on risks like improper segregation of duties." },
+            { question: "Who is responsible for implementing cost-effective controls in an automated system?", options: ["Security policy administrators", "Business unit management", "Senior management", "Board of directors"], correct: "Business unit management", explanation: "Business unit management is responsible for implementing cost-effective controls in automated systems." },
+            { question: "Why does an IS auditor review an organization chart?", options: ["To optimize the responsibilities and authority of individuals", "To control the responsibilities and authority of individuals", "To better understand the responsibilities and authority of individuals", "To identify project sponsors"], correct: "To better understand the responsibilities and authority of individuals", explanation: "An IS auditor reviews the organizational chart to understand the responsibilities and authority within the organization." },
+            { question: "Ensuring that security and control policies support business and IT objectives is a primary objective of:", options: ["An IT security policies audit", "A processing audit", "A software audit", "A vulnerability assessment"], correct: "An IT security policies audit", explanation: "The primary objective of an IT security policies audit is to ensure security and control policies align with business and IT objectives." },
+            { question: "When auditing third-party service providers, an IS auditor should be concerned with which of the following? Choose the BEST answer.", options: ["Ownership of the programs and files", "A statement of due care and confidentiality, and the capability for continued service of the service provider in the event of a disaster", "A statement of due care", "Ownership of programs and files, a statement of due care and confidentiality, and the capability for continued service of the service provider in the event of a disaster"], correct: "Ownership of programs and files, a statement of due care and confidentiality, and the capability for continued service of the service provider in the event of a disaster", explanation: "When auditing third-party service providers, an auditor should be concerned with the ownership of programs and files, due care and confidentiality statements, and the provider's ability to continue service after a disaster." },
+            { question: "When performing an IS strategy audit, an IS auditor should review both short-term (one-year) and long-term (three- to five-year) IS strategies, interview appropriate corporate management personnel, and ensure that the external environment has been considered. The auditor should especially focus on procedures in an audit of IS strategy. True or false?", options: ["True", "False"], correct: "False", explanation: "When auditing IS strategy, the focus should not only be on procedures but on aligning strategy with organizational objectives and external environment considerations." },
+            { question: "What process allows IS management to determine whether the activities of the organization differ from the planned or expected levels? Choose the BEST answer.", options: ["Business impact assessment", "Risk assessment", "IS assessment methods", "Key performance indicators (KPIs)"], correct: "IS assessment methods", explanation: "IS assessment methods are used by management to determine whether the organization's activities align with its expected levels." },
+            { question: "When should reviewing an audit client's business plan be performed relative to reviewing an organization's IT strategic plan?", options: ["Reviewing an audit client's business plan should be performed before reviewing an organization's IT strategic plan.", "Reviewing an audit client's business plan should be performed after reviewing an organization's IT strategic plan.", "Reviewing an audit client's business plan should be performed during the review of an organization's IT strategic plan.", "Reviewing an audit client's business plan should be performed without regard to an organization's IT strategic plan."], correct: "Reviewing an audit client's business plan should be performed before reviewing an organization's IT strategic plan.", explanation: "Reviewing the business plan should come before reviewing the IT strategic plan to ensure that the IT strategy aligns with business objectives." },
+            { question: "Allowing application programmers to directly patch or change code in production programs increases the risk of fraud. True or false?", options: ["True", "False"], correct: "True", explanation: "Allowing programmers to directly patch or change production code increases the risk of fraud due to lack of segregation of duties." },
+            { question: "Who should be responsible for network security operations?", options: ["Business unit managers", "Security administrators", "Network administrators", "IS auditors"], correct: "Security administrators", explanation: "Security administrators are responsible for managing and ensuring the security of network operations." },
+            { question: "Proper segregation of duties does not prohibit a quality control administrator from also being responsible for change control and problem management. True or false?", options: ["True", "False"], correct: "True", explanation: "Proper segregation of duties does not prohibit a quality-control administrator from also being responsible for change control and problem management." },
+            { question: "What can be implemented to provide the highest level of protection from external attack?", options: ["Layering perimeter network protection by configuring the firewall as a screened host in a screened subnet behind the bastion host", "Configuring the firewall as a screened host behind a router", "Configuring the firewall as the protecting bastion host", "Configuring two load-sharing firewalls facilitating VPN access from external hosts to internal hosts"], correct: "Layering perimeter network protection by configuring the firewall as a screened host in a screened subnet behind the bastion host", explanation: "Layering perimeter network protection by configuring the firewall as a screened host in a screened subnet behind the bastion host provides a higher level of protection from external attack than all other answers." },
+            { question: "The directory system of a database-management system describes:", options: ["The access method to the data", "The location of data AND the access method", "The location of data", "Neither the location of data NOR the access method"], correct: "The location of data AND the access method", explanation: "The directory system of a database-management system describes the location of data and the access method." },
+            { question: "How is the risk of improper file access affected upon implementing a database system?", options: ["Risk varies", "Risk is reduced", "Risk is not affected", "Risk is increased"], correct: "Risk is increased", explanation: "Improper file access becomes a greater risk when implementing a database system." },
+            { question: "In order to properly protect against unauthorized disclosure of sensitive data, how should hard disks be sanitized?", options: ["The data should be deleted and overwritten with binary Os", "The data should be demagnetized", "The data should be low-level formatted", "The data should be deleted"], correct: "The data should be demagnetized", explanation: "To properly protect against unauthorized disclosure of sensitive data, hard disks should be demagnetized before disposal or release." },
+            { question: "When reviewing print systems spooling, an IS auditor is MOST concerned with which of the following vulnerabilities?", options: ["The potential for unauthorized deletion of report copies", "The potential for unauthorized modification of report copies", "The potential for unauthorized printing of report copies", "The potential for unauthorized editing of report copies"], correct: "The potential for unauthorized printing of report copies", explanation: "When reviewing print systems spooling, an IS auditor is most concerned with the potential for unauthorized printing of report copies." },
+            { question: "Why is the WAP gateway a component warranting critical concern and review for the IS auditor when auditing and testing controls enforcing message confidentiality?", options: ["WAP is often configured by default settings and is thus insecure", "WAP provides weak encryption for wireless traffic", "WAP functions as a protocol-conversion gateway for wireless TLS to Internet SSL", "WAP often interfaces critical IT systems"], correct: "WAP functions as a protocol-conversion gateway for wireless TLS to Internet SSL", explanation: "Functioning as a protocol-conversion gateway for wireless TLS to Internet SSL, the WAP gateway is a component warranting critical concern and review for the IS auditor when auditing and testing controls that enforce message confidentiality." },
+            { question: "Proper segregation of duties prevents a computer operator (user) from performing security administration duties. True or false?", options: ["True", "False"], correct: "True", explanation: "Proper segregation of duties prevents a computer operator (user) from performing security administration duties." },
+            { question: "How do modems (modulation/demodulation) function to facilitate analog transmissions to enter a digital network?", options: ["Modems convert analog transmissions to digital, and digital transmission to analog", "Modems encapsulate analog transmissions within digital, and digital transmissions within analog", "Modems convert digital transmissions to analog, and analog transmissions to digital", "Modems encapsulate digital transmissions within analog, and analog transmissions within digital"], correct: "Modems convert analog transmissions to digital, and digital transmission to analog", explanation: "Modems (modulation/demodulation) convert analog transmissions to digital, and digital transmissions to analog, and are required for analog transmissions to enter a digital network." },
+            { question: "Which of the following are effective in detecting fraud because they have the capability to consider a large number of variables when trying to resolve a problem?", options: ["Expert systems", "Neural networks", "Integrated synchronized systems", "Multitasking applications"], correct: "Neural networks", explanation: "Neural networks are effective in detecting fraud because they have the capability to consider a large number of variables when trying to resolve a problem." },
+            { question: "What supports data transmission through split cable facilities or duplicate cable facilities?", options: ["Diverse routing", "Dual routing", "Alternate routing", "Redundant routing"], correct: "Diverse routing", explanation: "Diverse routing supports data transmission through split cable facilities, or duplicate cable facilities." },
+            { question: "What type(s) of firewalls provide(s) the greatest degree of protection and control because both firewall technologies inspect all seven OSI layers of network traffic?", options: ["A first-generation packet-filtering firewall", "A circuit-level gateway", "An application-layer gateway, or proxy firewall, and stateful-inspection firewalls", "An application-layer gateway, or proxy firewall, but not stateful-inspection firewalls"], correct: "An application-layer gateway, or proxy firewall, and stateful-inspection firewalls", explanation: "An application-layer gateway, or proxy firewall, and stateful-inspection firewalls provide the greatest degree of protection and control because both firewall technologies inspect all seven OSI layers of network traffic." },
+            { question: "Which of the following can degrade network performance? Choose the BEST answer.", options: ["Superfluous use of redundant load-sharing gateways", "Increasing traffic collisions due to host congestion by creating new collision domains", "Inefficient and superfluous use of network devices such as switches", "Inefficient and superfluous use of network devices such as hubs"], correct: "Inefficient and superfluous use of network devices such as hubs", explanation: "Inefficient and superfluous use of network devices such as hubs can degrade network performance." },
+            { question: "Which of the following provide(s) near-immediate recoverability for time-sensitive systems and transaction processing?", options: ["Automated electronic journaling and parallel processing", "Data mirroring and parallel processing", "Data mirroring", "Parallel processing"], correct: "Data mirroring and parallel processing", explanation: "Data mirroring and parallel processing are both used to provide near-immediate recoverability for time-sensitive systems and transaction processing." },
+            { question: "What is an effective control for granting temporary access to vendors and external support personnel? Choose the BEST answer.", options: ["Creating user accounts that automatically expire by a predetermined date", "Creating permanent guest accounts for temporary use", "Creating user accounts that restrict logon access to certain hours of the day", "Creating a single shared vendor administrator account on the basis of least-privileged access"], correct: "Creating user accounts that automatically expire by a predetermined date", explanation: "Creating user accounts that automatically expire by a predetermined date is an effective control for granting temporary access to vendors and external support personnel." },
+            { question: "Which of the following help(s) prevent an organization's systems from participating in a distributed denial-of-service (DDoS) attack? Choose the BEST answer.", options: ["Inbound traffic filtering", "Using access control lists (ACLS) to restrict inbound connection attempts", "Outbound traffic filtering", "Recentralizing distributed systems"], correct: "Outbound traffic filtering", explanation: "Outbound traffic filtering can help prevent an organization's systems from participating in a distributed denial-of-service (DDoS) attack." },
+            { question: "What is a common vulnerability, allowing denial-of-service attacks?", options: ["Assigning access to users according to the principle of least privilege", "Lack of employee awareness of organizational security policies", "Improperly configured routers and router access lists", "Configuring firewall access rules"], correct: "Improperly configured routers and router access lists", explanation: "Improperly configured routers and router access lists are a common vulnerability for denial-of-service attacks." },
+            { question: "What are trojan horse programs? Choose the BEST answer.", options: ["A common form of internal attack", "Malicious programs that require the aid of a carrier program such as email", "Malicious programs that can run independently and can propagate without the aid of a carrier program such as email", "A common form of Internet attack"], correct: "A common form of Internet attack", explanation: "Trojan horse programs are a common form of Internet attack." },
+            { question: "What is/are used to measure and ensure proper network capacity management and availability of services? Choose the BEST answer.", options: ["Network performance-monitoring tools", "Network component redundancy", "Syslog reporting", "IT strategic planning"], correct: "Network performance-monitoring tools", explanation: "Network performance-monitoring tools are used to measure and ensure proper network capacity management and availability of services." },
+            { question: "What can be used to gather evidence of network attacks?", options: ["Access control lists (ACL)", "Intrusion-detection systems (IDS)", "Syslog reporting", "Antivirus programs"], correct: "Intrusion-detection systems (IDS)", explanation: "Intrusion-detection systems (IDS) are used to gather evidence of network attacks." },
+            { question: "Which of the following is a passive attack method used by intruders to determine potential network vulnerabilities?", options: ["Traffic analysis", "SYN flood", "Denial of service (DoS)", "Distributed denial of service (DDoS)"], correct: "Traffic analysis", explanation: "Traffic analysis is a passive attack method used by intruders to determine potential network vulnerabilities. All others are active attacks." },
+            { question: "Which of the following fire-suppression methods is considered to be the most environmentally friendly?", options: ["Halon gas", "Deluge sprinklers", "Dry-pipe sprinklers", "Wet-pipe sprinklers"], correct: "Dry-pipe sprinklers", explanation: "Dry-pipe sprinklers are considered to be the most environmentally friendly fire-suppression method." },
+            { question: "What is a callback system?", options: ["It is a remote-access system whereby the remote-access server immediately calls the user back at a predetermined number if the dial-in connection fails.", "It is a remote-access system whereby the user's application automatically redials the remote-access server if the initial connection attempt fails.", "It is a remote-access control whereby the user initially connects to the network systems via dial-up access, only to have the initial connection terminated by the server, which then subsequently dials the user back at a predetermined number stored in the server's configuration database.", "It is a remote-access control whereby the user initially connects to the network systems via dial-up access, only to have the initial connection terminated by the server, which then subsequently allows the user to call back at an approved number for a limited period of time."], correct: "It is a remote-access control whereby the user initially connects to the network systems via dial-up access, only to have the initial connection terminated by the server, which then subsequently dials the user back at a predetermined number stored in the server's configuration database.", explanation: "A callback system is a remote-access control whereby the user initially connects via dial-up, and the server calls the user back at a predetermined number stored in the server's configuration." },
+            { question: "What type of fire-suppression system suppresses fire via water that is released from a main valve to be delivered via a system of dry pipes installed throughout the facilities?", options: ["A dry-pipe sprinkler system", "A deluge sprinkler system", "A wet-pipe system", "A halon sprinkler system"], correct: "A dry-pipe sprinkler system", explanation: "A dry-pipe sprinkler system suppresses fire via water delivered through dry pipes installed throughout the facilities." },
+            { question: "Digital signatures require the sender to 'sign' the data by encrypting the data with the sender's public key, to then be decrypted by the recipient using the recipient's private key. True or false?", options: ["False", "True"], correct: "False", explanation: "Digital signatures require the sender to 'sign' the data by encrypting it with the sender's private key, and the recipient decrypts it using the sender's public key." },
+            { question: "Which of the following provides the BEST single-factor authentication?", options: ["Biometrics", "Password", "Token", "PIN"], correct: "Biometrics", explanation: "Biometrics provides strong single-factor authentication, as it relies on unique physical attributes of the user." },
+            { question: "What is used to provide authentication of the website and can also be used to successfully authenticate keys used for data encryption?", options: ["An organizational certificate", "A user certificate", "A website certificate", "Authenticode"], correct: "A website certificate", explanation: "A website certificate provides authentication of the website and can authenticate keys used for data encryption." },
+            { question: "What determines the strength of a secret key within a symmetric key cryptosystem?", options: ["A combination of key length, degree of permutation, and the complexity of the data-encryption algorithm that uses the key", "A combination of key length, initial input vectors, and the complexity of the data-encryption algorithm that uses the key", "A combination of key length and the complexity of the data-encryption algorithm that uses the key", "Initial input vectors and the complexity of the data-encryption algorithm that uses the key"], correct: "A combination of key length, initial input vectors, and the complexity of the data-encryption algorithm that uses the key", explanation: "The strength of a secret key in a symmetric cryptosystem is determined by a combination of key length, initial input vectors, and the complexity of the encryption algorithm." },
+            { question: "What process is used to validate a subject's identity?", options: ["Identification", "Nonrepudiation", "Authorization", "Authentication"], correct: "Authentication", explanation: "Authentication is the process used to validate a subject's identity." },
+            { question: "What is often assured through table link verification and reference checks?", options: ["Database integrity", "Database synchronization", "Database normalcy", "Database accuracy"], correct: "Database integrity", explanation: "Database integrity is ensured through table link verification and reference checks." },
+            { question: "Which of the following should an IS auditor review to determine user permissions that have been granted for a particular resource? Choose the BEST answer.", options: ["Systems logs", "Access control lists (ACL)", "Application logs", "Error logs"], correct: "Access control lists (ACL)", explanation: "Access control lists (ACLs) are reviewed to determine user permissions for a specific resource." },
+            { question: "What should IS auditors always check when auditing password files?", options: ["That deleting password files is protected", "That password files are encrypted", "That password files are not accessible over the network", "That password files are archived"], correct: "That password files are encrypted", explanation: "IS auditors should always check to ensure that password files are encrypted." },
+            { question: "Using the OSI reference model, what layer(s) is/are used to encrypt data?", options: ["Transport layer", "Session layer", "Session and transport layers", "Data link layer"], correct: "Session and transport layers", explanation: "Data encryption is typically performed in the session layer or transport layer of the OSI model." },
+            { question: "When should systems administrators first assess the impact of applications or systems patches?", options: ["Within five business days following installation", "Prior to installation", "No sooner than five business days following installation", "Immediately following installation"], correct: "Prior to installation", explanation: "Systems administrators should assess the impact of patches prior to installation." },
+            { question: "Which of the following is the most fundamental step in preventing virus attacks?", options: ["Adopting and communicating a comprehensive antivirus policy", "Implementing antivirus protection software on users' desktop computers", "Implementing antivirus content checking at all network-to-Internet gateways", "Inoculating systems with antivirus code"], correct: "Adopting and communicating a comprehensive antivirus policy", explanation: "Adopting and communicating a comprehensive antivirus policy is the most fundamental step in preventing virus attacks." },
+            { question: "Which of the following is of greatest concern when performing an IS audit?", options: ["Users' ability to directly modify the database", "Users' ability to submit queries to the database", "Users' ability to indirectly modify the database", "Users' ability to directly view the database"], correct: "Users' ability to directly modify the database", explanation: "A major IS audit concern is users' ability to directly modify the database." },
+            { question: "What are intrusion-detection systems (IDS) primarily used for?", options: ["To identify AND prevent intrusion attempts to a network", "To prevent intrusion attempts to a network", "Forensic incident response", "To identify intrusion attempts to a network"], correct: "To identify intrusion attempts to a network", explanation: "Intrusion-detection systems (IDS) are primarily used to identify intrusion attempts on a network." },
+            { question: "Rather than simply reviewing the adequacy of access control, appropriateness of access policies, and effectiveness of safeguards and procedures, the IS auditor is more concerned with effectiveness and utilization of assets. True or false?", options: ["True", "False"], correct: "False", explanation: "An IS auditor is more concerned with access control, access policies, and effectiveness of safeguards and procedures than with the effectiveness and utilization of assets." },
+            { question: "If a programmer has update access to a live system, IS auditors are more concerned with the programmer's ability to initiate or modify transactions and the ability to access production than with the programmer's ability to authorize transactions. True or false?", options: ["True", "False"], correct: "True", explanation: "IS auditors are more concerned with a programmer's ability to initiate or modify transactions and access production in live systems than with their ability to authorize transactions." },
+            { question: "Organizations should use off-site storage facilities to maintain (fill in the blank) of current and critical information within backup files. Choose the BEST answer.", options: ["Confidentiality", "Integrity", "Redundancy", "Concurrency"], correct: "Redundancy", explanation: "Redundancy is the best answer as it provides both integrity and availability. Organizations should use off-site storage to maintain redundancy of critical information within backup files." }
+        ];
+
+        // State variables
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let questions = [];
+
+        // DOM Elements
+        const quizContentEl = document.getElementById('quiz-content');
+        const feedbackSectionEl = document.getElementById('feedback-section');
+        const nextBtn = document.getElementById('next-btn');
+        const progressIndicatorEl = document.getElementById('progress-indicator');
+        const resultsScreenEl = document.getElementById('results-screen');
+        const restartBtn = document.getElementById('restart-btn');
+        const finalScoreEl = document.getElementById('final-score');
+
+        // --- Functions ---
+
+        /**
+         * Shuffles an array in place.
+         * @param {Array} array The array to shuffle.
+         */
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        /**
+         * Starts the quiz by shuffling questions and displaying the first one.
+         */
+        function startQuiz() {
+            // Reset state
+            currentQuestionIndex = 0;
+            score = 0;
+            
+            // Create a full, shuffled question list
+            questions = [...quizData];
+            shuffleArray(questions);
+            
+            // Reset UI
+            resultsScreenEl.classList.add('hidden');
+            quizContentEl.classList.remove('hidden');
+            feedbackSectionEl.classList.remove('hidden');
+            document.getElementById('navigation-section').classList.remove('hidden');
+            nextBtn.classList.add('hidden');
+            
+            displayQuestion();
+        }
+
+        /**
+         * Displays the current question and its options.
+         */
+        function displayQuestion() {
+            // Clear previous content
+            quizContentEl.innerHTML = '';
+            feedbackSectionEl.innerHTML = '';
+            nextBtn.classList.add('hidden');
+
+            if (currentQuestionIndex >= questions.length) {
+                showResults();
+                return;
+            }
+
+            const currentQuestion = questions[currentQuestionIndex];
+            
+            // Update progress indicator
+            progressIndicatorEl.textContent = `Question ${currentQuestionIndex + 1} of ${questions.length}`;
+
+            // Create question element
+            const questionEl = document.createElement('div');
+            questionEl.className = 'mb-6';
+            questionEl.innerHTML = `<p class="text-lg md:text-xl font-medium">${currentQuestion.question}</p>`;
+            quizContentEl.appendChild(questionEl);
+
+            // Create options
+            const optionsEl = document.createElement('div');
+            optionsEl.className = 'grid grid-cols-1 md:grid-cols-2 gap-4';
+            
+            const shuffledOptions = [...currentQuestion.options];
+            shuffleArray(shuffledOptions); 
+            shuffledOptions.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.className = 'option-btn w-full text-left p-4 border-2 border-gray-300 rounded-lg hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500';
+                button.onclick = () => selectAnswer(button, option);
+                optionsEl.appendChild(button);
+            });
+
+            quizContentEl.appendChild(optionsEl);
+        }
+
+        /**
+         * Handles the user's answer selection, provides feedback, and updates the score.
+         * @param {HTMLButtonElement} selectedButton The button element that was clicked.
+         * @param {string} selectedOption The text of the selected option.
+         */
+        function selectAnswer(selectedButton, selectedOption) {
+            const currentQuestion = questions[currentQuestionIndex];
+            const isCorrect = selectedOption === currentQuestion.correct;
+            
+            if (isCorrect) {
+                score++;
+                selectedButton.classList.add('correct');
+            } else {
+                selectedButton.classList.add('incorrect');
+            }
+
+            const optionButtons = document.querySelectorAll('.option-btn');
+            optionButtons.forEach(btn => {
+                btn.disabled = true;
+                if (!isCorrect && btn.textContent === currentQuestion.correct) {
+                    btn.classList.add('correct');
+                }
+            });
+
+            showExplanation(currentQuestion.explanation);
+            nextBtn.classList.remove('hidden');
+        }
+        
+        /**
+         * Displays the explanation for the current question.
+         * @param {string} explanationText The explanation text.
+         */
+        function showExplanation(explanationText) {
+            feedbackSectionEl.innerHTML = `
+                <div class="explanation bg-amber-50 p-4 rounded-lg mt-6">
+                    <h3 class="font-bold text-lg mb-2 text-gray-800">Explanation</h3>
+                    <p class="text-gray-700">${explanationText}</p>
+                </div>
+            `;
+        }
+
+        /**
+         * Moves to the next question or shows the results if the quiz is over.
+         */
+        function handleNextQuestion() {
+            currentQuestionIndex++;
+            displayQuestion();
+        }
+
+        /**
+         * Displays the final score and the restart button.
+         */
+        function showResults() {
+            quizContentEl.classList.add('hidden');
+            feedbackSectionEl.classList.add('hidden');
+            document.getElementById('navigation-section').classList.add('hidden');
+            resultsScreenEl.classList.remove('hidden');
+            
+            const percentage = questions.length > 0 ? Math.round((score / questions.length) * 100) : 0;
+            finalScoreEl.textContent = `${score} / ${questions.length} (${percentage}%)`;
+        }
+
+        // --- Event Listeners ---
+        nextBtn.addEventListener('click', handleNextQuestion);
+        restartBtn.addEventListener('click', startQuiz);
+
+        // --- Initial Load ---
+        document.addEventListener('DOMContentLoaded', startQuiz);
+    </script>
+</body>
+</html>
